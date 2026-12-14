@@ -148,9 +148,10 @@ async function setUser(u){if((u?.id||null)===(user?.id||null))return;user=u||nul
 const toLocal=r=>({id:r.id,title:r.title,date:r.event_date,start:r.start_time.slice(0,5),end:r.end_time.slice(0,5),category:r.category,notes:r.notes||''});
 const toRow=p=>{const m={date:'event_date',start:'start_time',end:'end_time'},o={};for(const k in p)o[m[k]||k]=p[k];return o};
 async function load(){status('Memuat…');const since=iso(addDays(today,-60));
-  const[e,t,h,l]=await Promise.all([db.from('events').select('*'),db.from('tasks').select('*'),db.from('habits').select('*'),db.from('habit_logs').select('*').gte('log_date',since)]);
-  const err=e.error||t.error||h.error||l.error;if(err){status('⚠ Gagal memuat',true);toast(err.message);return}
-  events=e.data.map(toLocal);tasks=t.data;habits=h.data;logs=l.data;status('✓ Tersinkron');render()}
+  const R=await Promise.all([db.from('events').select('*'),db.from('tasks').select('*'),db.from('habits').select('*'),db.from('habit_logs').select('*').gte('log_date',since)]);
+  const names=['events','tasks','habits','habit_logs'],bad=R.map((r,i)=>r.error?names[i]+': '+r.error.message:null).filter(Boolean);
+  events=R[0].error?[]:R[0].data.map(toLocal);tasks=R[1].error?[]:R[1].data;habits=R[2].error?[]:R[2].data;logs=R[3].error?[]:R[3].data;
+  render();status(bad.length?'⚠ '+bad.join(' | '):'✓ Tersinkron',!!bad.length)}
 async function saveEv(id,patch){Object.assign(events.find(e=>e.id===id),patch);render();if(!await w(db.from('events').update(toRow(patch)).eq('id',id)))load()}
 
 /* ---------- tab ---------- */
